@@ -1,0 +1,8 @@
+{
+  "_warning": "PLACEHOLDER THRESHOLDS. Not validated against agricultural research. Replace before real use.",
+  "default": {
+    "soilMoisture": { "min": 25, "max": 70 },
+    "temperature": { "min": 15, "max": 35 },
+    "humidity": { "max": 85 }
+  }
+}

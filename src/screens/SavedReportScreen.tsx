@@ -3,6 +3,7 @@ import MetricCard from "../components/MetricCard"
 import StatusBadge from "../components/StatusBadge"
 import TopBar from "../components/TopBar"
 import { type CropRecord } from "../data/mockData"
+import { getStoredCropReport } from "../utils/reportDatabase"
 
 interface SavedReportScreenProps {
   navigate: (screen: string) => void
@@ -13,6 +14,20 @@ export default function SavedReportScreen({
   navigate,
   record,
 }: SavedReportScreenProps) {
+  async function handleDownloadPdf() {
+    const stored = await getStoredCropReport(record.id)
+    if (!stored) return
+
+    const objectUrl = URL.createObjectURL(stored.pdf)
+    const link = document.createElement("a")
+    link.href = objectUrl
+    link.download = stored.fileName
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+  }
+
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <TopBar title="Crop Report" onBack={() => navigate("home")} />
@@ -90,6 +105,21 @@ export default function SavedReportScreen({
               {record.recommendation}
             </p>
           </div>
+          {record.reportWarnings && record.reportWarnings.length > 0 && (
+            <div className="pt-3 border-t border-border">
+              <p className="text-[12px] font-semibold text-muted uppercase tracking-wider mb-2">
+                Care Warnings
+              </p>
+              {record.reportWarnings.map((warning) => (
+                <p
+                  key={warning}
+                  className="text-[14px] text-charcoal leading-relaxed"
+                >
+                  {warning}
+                </p>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* AI disclaimer */}
@@ -103,6 +133,9 @@ export default function SavedReportScreen({
         <div className="space-y-3">
           <Button variant="primary" onClick={() => navigate("home")}>
             Back to Home
+          </Button>
+          <Button variant="secondary" onClick={() => void handleDownloadPdf()}>
+            Download PDF Report
           </Button>
           <Button variant="outline" onClick={() => navigate("history")}>
             View Crop History

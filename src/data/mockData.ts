@@ -16,6 +16,10 @@ export interface CropRecord {
   whatItMeans: string
   cropName?: string
   photoData?: string
+  reportWarnings?: string[]
+  reportDescription?: string
+  reportCause?: string
+  modelAlternatives?: { label: string; confidence: number }[]
 }
 
 export const MOCK_HISTORY: CropRecord[] = [

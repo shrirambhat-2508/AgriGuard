@@ -3,12 +3,14 @@ import Button from "../components/Button"
 import MetricCard from "../components/MetricCard"
 import ProgressStep from "../components/ProgressStep"
 import TopBar from "../components/TopBar"
-import { MOCK_SENSOR } from "../data/mockData"
+import type { SensorData } from "../utils/report"
 
 interface SensorScreenProps {
   navigate: (screen: string) => void
   subState?: "connecting" | "connected" | "disconnected"
   onContinue?: () => void
+  sensorData: SensorData
+  onSensorChange: (sensor: SensorData) => void
 }
 
 type StepState = "done" | "active" | "pending"
@@ -24,10 +26,36 @@ export default function SensorScreen({
   navigate,
   subState = "connecting",
   onContinue,
+  sensorData,
+  onSensorChange,
 }: SensorScreenProps) {
   const [stepIndex, setStepIndex] = useState(0)
   const [phase, setPhase] =
     useState<"connecting" | "connected" | "disconnected">(subState)
+  const [liveSimulation, setLiveSimulation] = useState(true)
+
+  useEffect(() => {
+    if (!liveSimulation || phase !== "connected") return
+    const interval = window.setInterval(() => {
+      onSensorChange({
+        ...sensorData,
+        soilMoisture: Math.round(
+          Math.min(75, Math.max(20, sensorData.soilMoisture + (Math.random() * 4 - 2))) * 10,
+        ) / 10,
+        soilTemp: Math.round(
+          (sensorData.soilTemp + (Math.random() * 0.8 - 0.4)) * 10,
+        ) / 10,
+        airTemp: Math.round(
+          (sensorData.airTemp + (Math.random() * 1.2 - 0.6)) * 10,
+        ) / 10,
+        airHumidity: Math.round(
+          Math.min(95, Math.max(35, sensorData.airHumidity + (Math.random() * 3 - 1.5))) * 10,
+        ) / 10,
+        batteryLevel: Math.max(1, sensorData.batteryLevel - (Math.random() > 0.9 ? 1 : 0)),
+      })
+    }, 2000)
+    return () => window.clearInterval(interval)
+  }, [liveSimulation, onSensorChange, phase, sensorData])
 
   useEffect(() => {
     if (phase !== "connecting") return
@@ -106,10 +134,68 @@ export default function SensorScreen({
               Current field readings
             </h2>
             <div className="flex gap-3">
-              <MetricCard type="moisture" value={MOCK_SENSOR.moisture} />
-              <MetricCard type="temp" value={MOCK_SENSOR.temp} />
-              <MetricCard type="humidity" value={MOCK_SENSOR.humidity} />
+              <MetricCard type="moisture" value={sensorData.soilMoisture} />
+              <MetricCard type="temp" value={sensorData.airTemp} />
+              <MetricCard type="humidity" value={sensorData.airHumidity} />
             </div>
+          </div>
+
+          <div className="card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-[16px] font-bold text-charcoal">
+                  Live Simulation Mode
+                </h2>
+                <p className="mt-1 text-xs text-muted">
+                  Smoothly update field readings every 2 seconds
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLiveSimulation((enabled) => !enabled)}
+                className={`relative h-7 w-12 rounded-full transition-colors ${
+                  liveSimulation ? "bg-brand" : "bg-border"
+                }`}
+                aria-label="Toggle live simulation mode"
+                aria-pressed={liveSimulation}
+              >
+                <span
+                  className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                    liveSimulation ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <form
+              className="grid grid-cols-2 gap-3"
+              onSubmit={(event) => event.preventDefault()}
+            >
+              {[
+                ["soilMoisture", "Soil moisture (%)", sensorData.soilMoisture],
+                ["soilTemp", "Soil temp (°C)", sensorData.soilTemp],
+                ["airTemp", "Air temp (°C)", sensorData.airTemp],
+                ["airHumidity", "Air humidity (%)", sensorData.airHumidity],
+              ].map(([key, label, value]) => (
+                <label key={String(key)} className="text-xs font-semibold text-muted">
+                  {String(label)}
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={String(value)}
+                    onChange={(event) => {
+                      const number = Number(event.target.value)
+                      if (!Number.isFinite(number)) return
+                      onSensorChange({
+                        ...sensorData,
+                        [String(key)]: number,
+                      })
+                    }}
+                    className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-charcoal"
+                  />
+                </label>
+              ))}
+            </form>
           </div>
 
           <button

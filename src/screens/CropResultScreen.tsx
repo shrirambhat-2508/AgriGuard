@@ -85,6 +85,23 @@ export default function CropResultScreen({
               {record.recommendation}
             </p>
           </div>
+          {record.reportWarnings && record.reportWarnings.length > 0 && (
+            <div className="pt-4 border-t border-border">
+              <p className="text-[13px] font-semibold text-muted uppercase tracking-wider mb-2">
+                Care Warnings
+              </p>
+              <div className="space-y-2">
+                {record.reportWarnings.map((warning) => (
+                  <p
+                    key={warning}
+                    className="rounded-xl bg-amber-pale px-3 py-2 text-[14px] leading-relaxed text-charcoal"
+                  >
+                    {warning}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Actions */}

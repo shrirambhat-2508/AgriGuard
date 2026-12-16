@@ -22,6 +22,12 @@ import ManageCropsScreen from "./screens/ManageCropsScreen"
 import MetricDetailScreen from "./screens/MetricDetailScreen"
 import { MOCK_HISTORY, type CropRecord } from "./data/mockData"
 import { DEFAULT_CROPS, type Crop } from "./data/crops"
+import {
+  generateCropReport,
+  type SensorData,
+} from "./utils/report"
+import { createCropReportPdf } from "./utils/reportPdf"
+import { saveCropReportPdf } from "./utils/reportDatabase"
 
 type Screen = "splash" | "home" | "home-empty" | "sensor-connecting" | "sensor-connected" | "sensor-disconnected" | "crop-photo" | "ai-analysis" | "crop-result" | "saved-report" | "history" | "history-detail" | "insights" | "insights-insufficient" | "insights-empty" | "overall-analysis" | "settings" | "about" | "manage-crops" | "metric-detail" | "error-sensor-disconnected" | "error-camera-denied" | "error-blurry-photo" | "error-analysis-failed" | "error-save-failed" | "error-no-sensor-reading"
 
@@ -86,14 +92,16 @@ function loadDarkMode(): boolean {
 function loadCropHistory(): CropRecord[] {
   try {
     const storedHistory = localStorage.getItem(CROP_HISTORY_STORAGE_KEY)
-    if (storedHistory === null) return MOCK_HISTORY
+    if (storedHistory === null) return []
 
     const parsedHistory: unknown = JSON.parse(storedHistory)
-    return Array.isArray(parsedHistory)
-      ? (parsedHistory as CropRecord[])
-      : MOCK_HISTORY
+    if (!Array.isArray(parsedHistory)) return []
+
+    return (parsedHistory as CropRecord[]).filter(
+      (record) => !["1", "2", "3", "4"].includes(record.id),
+    )
   } catch {
-    return MOCK_HISTORY
+    return []
   }
 }
 
@@ -115,6 +123,8 @@ export default function App() {
   const [prevKey, setPrevKey] = useState(0)
   const [records, setRecords] = useState<CropRecord[]>(loadCropHistory)
   const [pendingReport, setPendingReport] = useState<CropRecord | null>(null)
+  const [pendingPhotoData, setPendingPhotoData] = useState<string | null>(null)
+  const [analysisError, setAnalysisError] = useState("")
   const [darkMode, setDarkMode] = useState(loadDarkMode)
   const [activeCropId, setActiveCropId] = useState<string>(DEFAULT_CROP_ID)
   const [userCrops, setUserCrops] = useState<Crop[]>([])
@@ -123,6 +133,13 @@ export default function App() {
   const settingsScrollTop = useRef(0)
   const [selectedMetric, setSelectedMetric] =
     useState<"moisture" | "temp" | "humidity">("moisture")
+  const [sensorData, setSensorData] = useState<SensorData>({
+    soilMoisture: 41,
+    soilTemp: 22.4,
+    airTemp: 28.7,
+    airHumidity: 64,
+    batteryLevel: 82,
+  })
 
   const activeCrop =
     userCrops.find((c) => c.id === activeCropId) ??
@@ -256,9 +273,29 @@ export default function App() {
 
   const saveCropPhoto = useCallback(
     (photoData: string) => {
+      setPendingReport(null)
+      setAnalysisError("")
+      setPendingPhotoData(photoData)
+      navigate("ai-analysis")
+    },
+    [navigate],
+  )
+
+  const handleAIComplete = useCallback(
+    (
+      label: string,
+      confidence: number,
+      alternatives: { label: string; confidence: number }[],
+    ) => {
       const now = new Date()
-      const report: CropRecord = {
-        ...MOCK_HISTORY[0],
+      const report = generateCropReport(label, confidence, sensorData)
+      const lowerLabel = label.toLowerCase()
+      const isHealthy = lowerLabel.includes("healthy")
+      const cleanCondition = label
+        .replace(/^.* with /i, "")
+        .replace(/^Healthy /i, "Healthy ")
+
+      setPendingReport({
         id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
         date: now.toISOString().slice(0, 10),
         displayDate: new Intl.DateTimeFormat(undefined, {
@@ -273,16 +310,37 @@ export default function App() {
           month: "long",
           year: "numeric",
         }).format(now),
+        result: isHealthy
+          ? "healthy"
+          : report.warnings.length > 0
+            ? "warning"
+            : "attention",
+        condition: cleanCondition,
+        confidence,
+        moisture: sensorData.soilMoisture,
+        temp: sensorData.airTemp,
+        humidity: sensorData.airHumidity,
+        recommendation: [
+          ...report.actions,
+          ...report.warnings,
+        ].join(" "),
+        whatItMeans: `${report.description} ${report.cause}`,
         cropName: activeCrop.name,
-        photoData,
-      }
-      setPendingReport(report)
-      navigate("ai-analysis")
+        photoData: pendingPhotoData ?? undefined,
+        reportWarnings: report.warnings,
+        reportDescription: report.description,
+        reportCause: report.cause,
+        modelAlternatives: alternatives,
+      })
+      navigate("crop-result")
     },
-    [activeCrop.name, navigate],
+    [activeCrop.name, navigate, pendingPhotoData, sensorData],
   )
+  const handleAIError = useCallback((message: string) => {
+    setAnalysisError(message)
+  }, [])
 
-  const saveCurrentReport = useCallback(() => {
+  const saveCurrentReport = useCallback(async () => {
     if (!pendingReport) {
       navigate("error-save-failed")
       return
@@ -294,6 +352,8 @@ export default function App() {
     ]
     try {
       localStorage.setItem(CROP_HISTORY_STORAGE_KEY, JSON.stringify(nextRecords))
+      const pdf = await createCropReportPdf([pendingReport], activeCrop.name)
+      await saveCropReportPdf(pendingReport, pdf)
     } catch {
       navigate("error-save-failed")
       return
@@ -301,7 +361,7 @@ export default function App() {
 
     setRecords(nextRecords)
     navigate("saved-report")
-  }, [navigate, pendingReport, records])
+  }, [activeCrop.name, navigate, pendingReport, records])
 
   const handleNavTab = useCallback(
     (tab: NavTab) => {
@@ -336,6 +396,7 @@ export default function App() {
             activeCrop={activeCrop}
             darkMode={darkMode}
             onToggleDark={toggleDarkMode}
+            sensorData={sensorData}
           />
         )
       case "home-empty":
@@ -346,6 +407,8 @@ export default function App() {
             navigate={navigate}
             subState="connecting"
             onContinue={() => navigate("crop-photo")}
+            sensorData={sensorData}
+            onSensorChange={setSensorData}
           />
         )
       case "sensor-connected":
@@ -354,10 +417,19 @@ export default function App() {
             navigate={navigate}
             subState="connected"
             onContinue={() => navigate("crop-photo")}
+            sensorData={sensorData}
+            onSensorChange={setSensorData}
           />
         )
       case "sensor-disconnected":
-        return <SensorScreen navigate={navigate} subState="disconnected" />
+        return (
+          <SensorScreen
+            navigate={navigate}
+            subState="disconnected"
+            sensorData={sensorData}
+            onSensorChange={setSensorData}
+          />
+        )
       case "crop-photo":
         return (
           <CropPhotoScreen
@@ -366,7 +438,14 @@ export default function App() {
           />
         )
       case "ai-analysis":
-        return <AIAnalysisScreen navigate={navigate} />
+        return (
+          <AIAnalysisScreen
+            navigate={navigate}
+            photoData={pendingPhotoData ?? undefined}
+            onComplete={handleAIComplete}
+            onError={handleAIError}
+          />
+        )
       case "crop-result":
         return (
           <CropResultScreen
@@ -443,9 +522,21 @@ export default function App() {
       case "error-camera-denied":
         return <ErrorScreen type="camera-denied" navigate={navigate} />
       case "error-blurry-photo":
-        return <ErrorScreen type="blurry-photo" navigate={navigate} />
+        return (
+          <ErrorScreen
+            type="blurry-photo"
+            navigate={navigate}
+            messageOverride={analysisError}
+          />
+        )
       case "error-analysis-failed":
-        return <ErrorScreen type="analysis-failed" navigate={navigate} />
+        return (
+          <ErrorScreen
+            type="analysis-failed"
+            navigate={navigate}
+            messageOverride={analysisError}
+          />
+        )
       case "error-save-failed":
         return <ErrorScreen type="save-failed" navigate={navigate} />
       case "error-no-sensor-reading":
@@ -458,6 +549,7 @@ export default function App() {
             activeCrop={activeCrop}
             darkMode={darkMode}
             onToggleDark={toggleDarkMode}
+            sensorData={sensorData}
           />
         )
     }

@@ -7,6 +7,7 @@ interface ErrorScreenProps {
   type: ErrorType
   navigate: (screen: string) => void
   onBack?: () => void
+  messageOverride?: string
 }
 
 const ERROR_CONFIG: Record<ErrorType, {
@@ -76,6 +77,7 @@ export default function ErrorScreen({
   type,
   navigate,
   onBack,
+  messageOverride,
 }: ErrorScreenProps) {
   const config = ERROR_CONFIG[type]
 
@@ -94,7 +96,7 @@ export default function ErrorScreen({
             {config.title}
           </h2>
           <p className="text-[15px] text-muted leading-relaxed">
-            {config.message}
+            {messageOverride || config.message}
           </p>
         </div>
         <div className="w-full space-y-3">

@@ -1,8 +1,9 @@
 import MetricCard from "../components/MetricCard"
 import SectionHeader from "../components/SectionHeader"
 import Button from "../components/Button"
-import { type CropRecord, MOCK_SENSOR, getGreeting } from "../data/mockData"
+import { type CropRecord, getGreeting } from "../data/mockData"
 import { type Crop } from "../data/crops"
+import type { SensorData } from "../utils/report"
 
 interface HomeScreenProps {
   navigate: (screen: string, id?: string) => void
@@ -10,6 +11,7 @@ interface HomeScreenProps {
   activeCrop?: Crop
   darkMode?: boolean
   onToggleDark?: () => void
+  sensorData: SensorData
 }
 
 const STATUS_CARD: Record<string, {
@@ -78,6 +80,7 @@ export default function HomeScreen({
   activeCrop,
   darkMode,
   onToggleDark,
+  sensorData,
 }: HomeScreenProps) {
   const latest = records[0]
   const greeting = getGreeting()
@@ -247,17 +250,17 @@ export default function HomeScreen({
           <div className="flex gap-3">
             <MetricCard
               type="moisture"
-              value={MOCK_SENSOR.moisture}
+              value={sensorData.soilMoisture}
               onClick={() => navigate("metric-detail", "moisture")}
             />
             <MetricCard
               type="temp"
-              value={MOCK_SENSOR.temp}
+              value={sensorData.airTemp}
               onClick={() => navigate("metric-detail", "temp")}
             />
             <MetricCard
               type="humidity"
-              value={MOCK_SENSOR.humidity}
+              value={sensorData.airHumidity}
               onClick={() => navigate("metric-detail", "humidity")}
             />
           </div>

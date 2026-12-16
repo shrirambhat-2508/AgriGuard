@@ -19,7 +19,6 @@ interface SettingsScreenProps {
 function SettingsRow({
   label,
   value,
-  emoji,
   onPress,
   toggle,
   toggled,
@@ -29,7 +28,6 @@ function SettingsRow({
 }: {
   label: string
   value?: string
-  emoji?: string
   onPress?: () => void
   toggle?: boolean
   toggled?: boolean
@@ -43,7 +41,7 @@ function SettingsRow({
       onClick={toggle ? onToggle : onPress}
       disabled={staticRow}
       aria-pressed={toggle ? Boolean(toggled) : undefined}
-      className="w-full flex items-center justify-between py-3.5 px-4 text-left transition-all active:scale-[0.98]"
+      className="w-full flex items-center justify-between py-3 px-4 text-left transition-colors active:scale-[0.98]"
       style={{
         cursor: staticRow ? "default" : "pointer",
         background: "transparent",
@@ -53,7 +51,6 @@ function SettingsRow({
         className="text-[15px] font-medium flex items-center gap-2"
         style={{ color: destructive ? "#DC2626" : "var(--color-charcoal)" }}
       >
-        {emoji && <span className="text-base">{emoji}</span>}
         {label}
       </span>
       <div className="flex items-center gap-2 flex-shrink-0 ml-2">
@@ -103,7 +100,7 @@ function Section({
   return (
     <div className="tile-enter">
       <p
-        className="text-[11px] font-bold uppercase tracking-widest px-1 mb-2"
+        className="text-xs font-medium px-1 mb-2"
         style={{ color: "var(--color-muted)" }}
       >
         {title}
@@ -113,7 +110,7 @@ function Section({
         style={{
           background: "var(--color-card)",
           border: "1px solid var(--color-border)",
-          boxShadow: "0 1px 4px rgba(44,95,46,0.08)",
+          boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
           transition: "background 0.25s ease, border-color 0.25s ease",
         }}
       >
@@ -166,7 +163,7 @@ function Modal({
   )
 }
 
-type ModalType = "clear-history" | "export-data" | "sensor-connection" | "credits" | "privacy" | "disclaimer" | "ai-model" | null
+type ModalType = "clear-history" | "export-data" | "privacy" | "disclaimer" | "ai-model" | null
 
 async function createCropReportPdf(
   records: CropRecord[],
@@ -237,6 +234,10 @@ async function createCropReportPdf(
     writeText(record.whatItMeans, 9)
     writeText("Recommendation", 9, true)
     writeText(record.recommendation, 9)
+    if (record.reportWarnings?.length) {
+      writeText("Care warnings", 9, true)
+      record.reportWarnings.forEach((warning) => writeText(warning, 9))
+    }
     cursorY += 4
   })
 
@@ -265,8 +266,6 @@ export default function SettingsScreen({
   settingsScrollTop,
   onSettingsScroll,
 }: SettingsScreenProps) {
-  const [offlineMode, setOfflineMode] = useState(true)
-  const [notifications, setNotifications] = useState(false)
   const [modal, setModal] = useState<ModalType>(null)
   const [isModalClosing, setIsModalClosing] = useState(false)
   const [exported, setExported] = useState(false)
@@ -354,104 +353,61 @@ export default function SettingsScreen({
         <Section title="Appearance">
           <SettingsRow
             label="Dark Mode"
-            emoji="🌙"
             value={darkMode ? "On" : "Off"}
             toggle
             toggled={darkMode}
             onToggle={onToggleDark}
           />
-          <SettingsRow
-            label="Offline Mode"
-            emoji="📡"
-            toggle
-            toggled={offlineMode}
-            onToggle={() => setOfflineMode(!offlineMode)}
-          />
         </Section>
 
-        {/* ── Crop ── */}
-        <Section title="My Crop">
+        <Section title="Crop">
           <SettingsRow
             label="Manage Crops"
-            emoji="🌿"
             value={activeCrop?.name ?? "Tomato"}
             onPress={() => navigate("manage-crops")}
           />
         </Section>
 
-        {/* ── Sensor ── */}
-        <Section title="Field Sensor">
+        <Section title="Sensor input">
           <SettingsRow
-            label="Sensor Connection"
-            emoji="🔌"
-            value="Local Wi-Fi"
-            onPress={() => setModal("sensor-connection")}
-          />
-          <SettingsRow
-            label="Sensor Status"
-            emoji="🟢"
-            value="Connected"
+            label="Input mode"
+            value="Demo / manual"
             staticRow
           />
         </Section>
 
-        {/* ── Data ── */}
-        <Section title="Data">
+        <Section title="Crop reports">
           <SettingsRow
             label="Crop History"
-            emoji="📋"
             value={`${recordCount} record${recordCount !== 1 ? "s" : ""}`}
             onPress={() => navigate("history")}
           />
           <SettingsRow
-            emoji="📤"
             label="Export Data"
             onPress={() => setModal("export-data")}
           />
           <SettingsRow
-            emoji="🗑️"
             label="Clear History"
             destructive
             onPress={() => setModal("clear-history")}
           />
         </Section>
 
-        {/* ── Notifications ── */}
-        <Section title="Notifications">
-          <SettingsRow
-            label="Push Notifications"
-            emoji="🔔"
-            toggle
-            toggled={notifications}
-            onToggle={() => setNotifications(!notifications)}
-          />
-        </Section>
-
-        {/* ── About ── */}
         <Section title="About">
           <SettingsRow
-            emoji="ℹ️"
             label="About AgriGuard"
             onPress={() => navigate("about")}
           />
           <SettingsRow
-            emoji="🤖"
             label="AI Model"
-            value="Plant Health v1.0"
+            value="Verdant · MobileNetV2"
             onPress={() => setModal("ai-model")}
           />
           <SettingsRow
-            emoji="📦"
-            label="Open-source Credits"
-            onPress={() => setModal("credits")}
-          />
-          <SettingsRow
-            emoji="🔒"
             label="Privacy"
             onPress={() => setModal("privacy")}
           />
           <SettingsRow
-            emoji="⚠️"
             label="Disclaimer"
             onPress={() => setModal("disclaimer")}
           />
@@ -461,7 +417,7 @@ export default function SettingsScreen({
           className="text-center text-[11px] font-medium pb-2"
           style={{ color: "var(--color-muted)", opacity: 0.6 }}
         >
-          AgriGuard · v1.0 · All data stored locally
+          Crop history and saved PDFs stay in this browser
         </p>
       </div>
 
@@ -507,53 +463,16 @@ export default function SettingsScreen({
         </Modal>
       )}
 
-      {modal === "sensor-connection" && (
-        <Modal title="Field Sensor Connection" onClose={closeModal} isClosing={isModalClosing}>
-          <div className="space-y-3">
-            <div
-              className="rounded-xl px-4 py-3 flex items-center gap-2"
-              style={{
-                background: "var(--color-healthy-pale)",
-                border: "1px solid #BBF7D0",
-              }}
-            >
-              <span className="w-2 h-2 rounded-full bg-healthy flex-shrink-0" />
-              <p className="text-[14px] font-semibold text-[#15803D]">
-                Sensor connected
-              </p>
-            </div>
-            <div className="space-y-2 text-[14px]">
-              {[
-                ["Network", "Local Wi-Fi"],
-                ["Type", "Raspberry Pi Pico W"],
-                ["Mode", "No internet required"],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between">
-                  <span style={{ color: "var(--color-muted)" }}>{k}</span>
-                  <span
-                    className="font-medium"
-                    style={{ color: "var(--color-charcoal)" }}
-                  >
-                    {v}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <Button variant="outline" onClick={closeModal}>
-            Close
-          </Button>
-        </Modal>
-      )}
-
       {modal === "ai-model" && (
         <Modal title="AI Model" onClose={closeModal} isClosing={isModalClosing}>
           <div className="space-y-2 text-[14px]">
             {[
-              ["Name", "Plant Health Classifier v1.0"],
-              ["Runtime", "ONNX Runtime Web"],
-              ["License", "MIT"],
-              ["Runs on", "Your device"],
+              ["Model", "Verdant leaf-condition head"],
+              ["Architecture", "MobileNetV2 · ONNX FP32"],
+              ["Classes", "38 PlantVillage categories"],
+              ["Runtime", "ONNX Runtime Web · browser"],
+              ["Input", "224 × 224 RGB · center crop"],
+              ["Report gate", "At least 60% model confidence"],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between">
                 <span style={{ color: "var(--color-muted)" }}>{k}</span>
@@ -570,36 +489,12 @@ export default function SettingsScreen({
             className="text-[12px] leading-relaxed"
             style={{ color: "var(--color-muted)" }}
           >
-            The AI model runs entirely on your device. No images or data are
-            sent to any server.
+            This classifier was trained on lab-style PlantVillage images. It
+            always selects from its 38 known classes, so confidence is not a
+            correctness score and field-photo accuracy is not established.
+            Treat results as a demo indication, not a diagnosis. Inference runs
+            in this browser; photos are not uploaded for analysis.
           </p>
-          <Button variant="outline" onClick={closeModal}>
-            Close
-          </Button>
-        </Modal>
-      )}
-
-      {modal === "credits" && (
-        <Modal title="Open-source credits" onClose={closeModal} isClosing={isModalClosing}>
-          <div className="space-y-3 text-[14px]">
-            {[
-              ["React", "MIT"],
-              ["Vite", "MIT"],
-              ["Tailwind CSS", "MIT"],
-              ["ONNX Runtime Web", "MIT"],
-              ["TypeScript", "Apache 2.0"],
-            ].map(([name, lic]) => (
-              <div key={name} className="flex justify-between">
-                <span
-                  className="font-medium"
-                  style={{ color: "var(--color-charcoal)" }}
-                >
-                  {name}
-                </span>
-                <span style={{ color: "var(--color-muted)" }}>{lic}</span>
-              </div>
-            ))}
-          </div>
           <Button variant="outline" onClick={closeModal}>
             Close
           </Button>

@@ -68,10 +68,10 @@ export default function AboutScreen({ navigate }: AboutScreenProps) {
               AgriGuard
             </h2>
             <p className="text-[14px] text-muted font-medium mt-1">
-              Offline Crop Health &amp; Advisory System
+              Crop Health Demo &amp; Advisory Tool
             </p>
             <p className="text-[13px] text-muted leading-relaxed mt-3 max-w-sm">
-              AgriGuard brings crop photos, field readings, and observations together to help you monitor crop health. Saved reports stay on this device.
+              AgriGuard analyzes leaf photos in your browser and combines the result with demo or manually entered field readings. Reports are saved in this browser.
             </p>
             <p className="text-[12px] text-muted/60 font-medium mt-0.5">
               Version 1.0
@@ -80,24 +80,24 @@ export default function AboutScreen({ navigate }: AboutScreenProps) {
         </div>
 
         <Section title="AI">
-          <InfoRow label="Model" value="Plant Health Classifier v1.0" />
-          <InfoRow label="Type" value="Pretrained image classification" />
+          <InfoRow label="Model" value="Verdant leaf-condition head" />
+          <InfoRow label="Architecture" value="MobileNetV2 · ONNX FP32" />
+          <InfoRow label="Classes" value="38 PlantVillage categories" />
           <InfoRow label="Runtime" value="ONNX Runtime Web" />
-          <InfoRow label="License" value="MIT" />
-          <InfoRow label="Runs on" value="Your device (offline)" />
+          <InfoRow label="Input" value="224 × 224 RGB center crop" />
+          <InfoRow label="Report threshold" value="60% top-class confidence" />
         </Section>
 
         <Section title="Software">
-          <InfoRow label="ONNX Runtime" value="Web inference" />
+          <InfoRow label="Inference" value="Runs locally in this browser" />
           <InfoRow label="Framework" value="React + Vite" />
-          <InfoRow label="Storage" value="Device local storage" />
+          <InfoRow label="Crop history" value="Browser local storage" />
+          <InfoRow label="PDF reports" value="Browser IndexedDB" />
         </Section>
 
-        <Section title="Hardware">
-          <InfoRow label="Field sensor" value="Raspberry Pi Pico W" />
-          <InfoRow label="Soil sensor" value="Capacitive moisture sensor" />
-          <InfoRow label="Temp/Humidity" value="DHT22" />
-          <InfoRow label="Communication" value="Local Wi-Fi (no internet)" />
+        <Section title="Field readings">
+          <InfoRow label="Source" value="Demo simulation or manual entry" />
+          <InfoRow label="Hardware sensor" value="Not connected" />
         </Section>
 
         {/* Disclaimer */}
@@ -111,8 +111,10 @@ export default function AboutScreen({ navigate }: AboutScreenProps) {
             appropriate agricultural guidance when necessary.
           </p>
           <p className="text-[13px] text-[#78610A] leading-relaxed">
-            This application operates completely offline. No crop data, photos,
-            or personal information are transmitted to any external server.
+            Inference runs locally after the app and model files are available.
+            Crop photos are not uploaded for analysis. Model scores are not an
+            accuracy guarantee; this classifier uses lab-style PlantVillage
+            categories and has not been validated for field-photo accuracy.
           </p>
         </div>
       </div>

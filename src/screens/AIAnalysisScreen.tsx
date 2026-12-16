@@ -1,8 +1,20 @@
 import { useState, useEffect } from "react"
 import ProgressStep from "../components/ProgressStep"
+import {
+  analyzeLeafImage,
+  LeafImageValidationError,
+  LowConfidencePredictionError,
+} from "../utils/aiInference"
 
 interface AIAnalysisScreenProps {
   navigate: (screen: string) => void
+  photoData?: string
+  onComplete: (
+    label: string,
+    confidence: number,
+    alternatives: { label: string; confidence: number }[],
+  ) => void
+  onError: (message: string) => void
 }
 
 const STEPS = [
@@ -14,19 +26,53 @@ const STEPS = [
 
 type StepState = "done" | "active" | "pending"
 
-export default function AIAnalysisScreen({ navigate }: AIAnalysisScreenProps) {
+export default function AIAnalysisScreen({
+  navigate,
+  photoData,
+  onComplete,
+  onError,
+}: AIAnalysisScreenProps) {
   const [stepIndex, setStepIndex] = useState(0)
 
   useEffect(() => {
-    const timers: ReturnType<typeof setTimeout>[] = []
-    STEPS.forEach((_, i) => {
-      timers.push(setTimeout(() => setStepIndex(i + 1), i * 900 + 400))
-    })
-    timers.push(
-      setTimeout(() => navigate("crop-result"), STEPS.length * 900 + 600),
-    )
-    return () => timers.forEach(clearTimeout)
-  }, [navigate])
+    let cancelled = false
+
+    const runAnalysis = async () => {
+      if (!photoData) {
+        onError("No crop photo was provided. Choose or capture a leaf photo first.")
+        navigate("error-analysis-failed")
+        return
+      }
+
+      setStepIndex(1)
+      setStepIndex(2)
+      try {
+        const result = await analyzeLeafImage(photoData)
+        if (cancelled) return
+        setStepIndex(3)
+        setStepIndex(4)
+        onComplete(result.label, result.confidence, result.alternatives)
+      } catch (error) {
+        if (cancelled) return
+        if (error instanceof LeafImageValidationError || error instanceof LowConfidencePredictionError) {
+          onError(error.message)
+          navigate("error-blurry-photo")
+        } else {
+          onError(
+            error instanceof Error
+              ? `The on-device model could not analyze this photo: ${error.message}`
+              : "The on-device model could not analyze this photo. Check the model files and try again.",
+          )
+          navigate("error-analysis-failed")
+        }
+      }
+    }
+
+    void runAnalysis()
+    return () => {
+      cancelled = true
+    }
+  }, [navigate, onComplete, onError, photoData])
 
   const getState = (i: number): StepState => {
     if (i < stepIndex) return "done"

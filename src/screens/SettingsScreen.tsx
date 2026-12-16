@@ -368,14 +368,6 @@ export default function SettingsScreen({
           />
         </Section>
 
-        <Section title="Sensor input">
-          <SettingsRow
-            label="Input mode"
-            value="Demo / manual"
-            staticRow
-          />
-        </Section>
-
         <Section title="Crop reports">
           <SettingsRow
             label="Crop History"

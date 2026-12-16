@@ -20,7 +20,7 @@ import AboutScreen from "./screens/AboutScreen"
 import ErrorScreen from "./screens/ErrorScreen"
 import ManageCropsScreen from "./screens/ManageCropsScreen"
 import MetricDetailScreen from "./screens/MetricDetailScreen"
-import { MOCK_HISTORY, type CropRecord } from "./data/mockData"
+import { type CropRecord } from "./data/mockData"
 import { DEFAULT_CROPS, type Crop } from "./data/crops"
 import {
   generateCropReport,
@@ -447,18 +447,30 @@ export default function App() {
           />
         )
       case "crop-result":
+        if (!pendingReport) {
+          return (
+            <ErrorScreen
+              type="analysis-failed"
+              navigate={navigate}
+              messageOverride="No analysis result is available. Run a new crop check with a clear leaf photo."
+            />
+          )
+        }
         return (
           <CropResultScreen
             navigate={navigate}
-            record={pendingReport ?? records[0] ?? MOCK_HISTORY[0]}
+            record={pendingReport}
             onSaveReport={saveCurrentReport}
           />
         )
       case "saved-report":
+        if (!pendingReport && records.length === 0) {
+          return <HomeEmptyScreen navigate={navigate} />
+        }
         return (
           <SavedReportScreen
             navigate={navigate}
-            record={pendingReport ?? records[0] ?? MOCK_HISTORY[0]}
+            record={pendingReport ?? records[0]}
           />
         )
       case "history":

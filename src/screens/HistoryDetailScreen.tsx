@@ -1,7 +1,7 @@
 import Button from "../components/Button"
 import MetricCard from "../components/MetricCard"
 import TopBar from "../components/TopBar"
-import { type CropRecord, MOCK_HISTORY } from "../data/mockData"
+import { type CropRecord } from "../data/mockData"
 
 interface HistoryDetailScreenProps {
   navigate: (screen: string) => void
@@ -21,7 +21,7 @@ export default function HistoryDetailScreen({
   records,
 }: HistoryDetailScreenProps) {
   const record =
-    records.find((r) => r.id === recordId) ?? records[0] ?? MOCK_HISTORY[0]
+    records.find((r) => r.id === recordId)
 
   if (!record) {
     return (
